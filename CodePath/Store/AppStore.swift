@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum AppTab: Hashable {
+enum AppTab: String, CaseIterable, Hashable {
     case learn, practice, buddy, progress, profile
 }
 
@@ -26,6 +26,8 @@ final class AppStore: ObservableObject {
         didSet { ProgressStorage.save(progress) }
     }
     @Published var selectedTab: AppTab = .learn
+    /// Bumped when the current tab is tapped again, so it can return to its first screen.
+    @Published var reselectCount = 0
     /// Set when another screen sends code to the Playground.
     @Published var pendingPlayground = false
 

@@ -69,10 +69,11 @@ struct ChallengeView: View {
                     } label: {
                         Label("Reset", systemImage: "arrow.counterclockwise")
                     }
-                    .font(.subheadline)
+                    .buttonStyle(KeyStyle(tone: .casing, compact: true))
                 }
 
                 CodeEditor(text: $code, minHeight: 200)
+                    .crt()
 
                 if code.usesInput {
                     InputsField(text: $inputs)
@@ -85,8 +86,7 @@ struct ChallengeView: View {
                         Label(running ? "Running…" : "Run", systemImage: "play.fill")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
+                    .buttonStyle(KeyStyle())
 
                     Button {
                         Task { await check() }
@@ -94,8 +94,7 @@ struct ChallengeView: View {
                         Label(checking ? "Checking…" : "Check", systemImage: "checkmark.circle.fill")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
+                    .buttonStyle(KeyStyle(tone: .tangerine))
                 }
                 .disabled(running || checking)
 
@@ -117,11 +116,13 @@ struct ChallengeView: View {
             }
             .padding()
         }
+        .consoleBackground()
         .navigationTitle(modeTitle)
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
         .onAppear(perform: load)
         .onDisappear(perform: saveCode)
+        .onChange(of: store.selectedTab) { _, _ in saveCode() }
         .confirmationDialog("Reset your code to the starting point?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Reset code", role: .destructive) {
                 code = challenge.starterCode
@@ -141,6 +142,8 @@ struct ChallengeView: View {
                     handle(action)
                 }
                 .presentationDetents([.medium, .large])
+                .presentationBackground(Theme.casing)
+                .preferredColorScheme(.dark)
                 .environmentObject(store)
             }
         }
@@ -156,18 +159,18 @@ struct ChallengeView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(lesson.title).font(.title2.bold())
+            Text(lesson.title).font(Theme.display(18))
             HStack(spacing: 8) {
                 switch mode {
                 case .main:
-                    if rec.completed { Chip(text: "Completed", color: .green) } else { Chip(text: "\(lesson.xp) XP") }
+                    if rec.completed { Chip(text: "Completed", color: Theme.aqua) } else { Chip(text: "\(lesson.xp) XP") }
                 case .stretch:
-                    Chip(text: "Stretch: harder", color: .orange)
+                    Chip(text: "Stretch: harder", color: Theme.tangerine)
                 case .review:
-                    Chip(text: "Review from scratch", color: .teal)
+                    Chip(text: "Review from scratch", color: Theme.aqua)
                 }
                 if failedAttempts > 0 {
-                    Chip(text: "\(failedAttempts) tr\(failedAttempts == 1 ? "y" : "ies")", color: .secondary)
+                    Chip(text: "\(failedAttempts) tr\(failedAttempts == 1 ? "y" : "ies")", color: Theme.dim)
                 }
             }
         }
@@ -181,7 +184,7 @@ struct ChallengeView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Image(systemName: g.passed ? "checkmark.seal.fill" : "xmark.octagon.fill")
-                    .foregroundStyle(g.passed ? Color.green : Color.red)
+                    .foregroundStyle(g.passed ? Theme.aqua : Theme.coral)
                 Text(g.passed ? "All tests passed!" : "\(passedCount) of \(g.results.count) tests passed")
                     .font(.headline)
             }
@@ -189,7 +192,7 @@ struct ChallengeView: View {
             ForEach(Array(g.ruleFailures.enumerated()), id: \.offset) { _, msg in
                 Label(msg, systemImage: "exclamationmark.circle.fill")
                     .font(.subheadline)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.tangerine)
             }
 
             ForEach(Array(g.results.enumerated()), id: \.offset) { _, t in
@@ -203,26 +206,28 @@ struct ChallengeView: View {
             if !g.passed && g.results.contains(where: { $0.hidden && !$0.passed }) && g.results.filter({ !$0.hidden }).allSatisfy({ $0.passed }) {
                 Label("A hidden test tried different values. Make sure your code works in general, not just for the example.",
                       systemImage: "eye.slash")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(Theme.dim)
             }
         }
         .padding(14)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+        .panel()
     }
 
     @ViewBuilder
     private func testRow(_ t: TestResult) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Image(systemName: t.passed ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .foregroundStyle(t.passed ? Color.green : Color.red)
+                LED(color: t.passed ? Theme.aqua : Theme.coral)
+                    .accessibilityElement()
+                    .accessibilityLabel(t.passed ? "Passed" : "Failed")
                 Text(t.name).font(.subheadline.weight(.medium))
-                if t.hidden { Image(systemName: "eye.slash").font(.caption).foregroundStyle(.secondary) }
+                if !t.passed { Text("Failed").font(.caption.weight(.bold)).foregroundStyle(Theme.coral) }
+                if t.hidden { Image(systemName: "eye.slash").font(.caption).foregroundStyle(Theme.dim) }
             }
             if !t.passed && !t.hidden {
                 if !t.inputs.isEmpty {
                     Text("Input: " + t.inputs.joined(separator: ", "))
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(Theme.dim)
                 }
                 if let msg = t.error, t.errorType == "AssertionError" {
                     Text(msg).font(.caption)
@@ -239,25 +244,25 @@ struct ChallengeView: View {
 
     private func outputBox(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+            Text(title).font(.caption2.weight(.bold)).foregroundStyle(Theme.dim)
             Text(text.isEmpty ? "(nothing)" : text)
                 .font(.system(.caption, design: .monospaced))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(8)
-                .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+                .crt()
         }
     }
 
     // MARK: - Hints & solution
 
     private var hintsSection: some View {
-        Card(tint: Color.yellow.opacity(0.12)) {
+        Card(tint: Theme.mustard) {
             Label("Hints", systemImage: "lightbulb.fill")
                 .font(.subheadline.weight(.bold))
-                .foregroundStyle(.orange)
+                .foregroundStyle(Theme.tangerine)
             if hintsShown == 0 {
                 Text("Give it a real try first. Each hint is a small nudge, not the answer. Solving without hints earns bonus XP.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(Theme.dim)
             }
             ForEach(0..<hintsShown, id: \.self) { i in
                 HStack(alignment: .top, spacing: 8) {
@@ -273,7 +278,7 @@ struct ChallengeView: View {
                 } label: {
                     Label("Show hint \(hintsShown + 1) of \(challenge.hints.count)", systemImage: "lightbulb")
                 }
-                .font(.subheadline.weight(.semibold))
+                .buttonStyle(KeyStyle(tone: .mustard, compact: true))
             }
         }
     }
@@ -285,9 +290,9 @@ struct ChallengeView: View {
                 Label("Solution", systemImage: "key.fill").font(.headline)
                 CodeBlock(code: challenge.solution)
                 Text("Read it line by line and make sure you understand why it works. Then try retyping it from memory.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(Theme.dim)
                 Button("Copy into my editor") { code = challenge.solution }
-                    .font(.subheadline)
+                    .buttonStyle(KeyStyle(tone: .casing, compact: true))
             }
         } else if canShowSolution {
             Button {
@@ -295,10 +300,10 @@ struct ChallengeView: View {
             } label: {
                 Label("Show the solution", systemImage: "key")
             }
-            .font(.subheadline)
+            .buttonStyle(KeyStyle(tone: .casing, compact: true))
         } else {
             Label("The solution unlocks after 3 tries or after all hints.", systemImage: "lock")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(Theme.dim)
         }
     }
 
@@ -410,11 +415,17 @@ struct SuccessSheet: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                AvatarView(config: store.progress.avatar, mood: .excited, showBackground: false, bounce: true)
-                    .frame(width: 120, height: 120)
-                    .padding(.top, 20)
+                ZStack(alignment: .bottom) {
+                    StripeSunrise()
+                    AvatarView(config: store.progress.avatar, mood: .excited, showBackground: false, bounce: true)
+                        .frame(width: 116, height: 116)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 170)
+                .padding(8)
+                .crt(radius: 18)
                 Text(award.leveledUp ? "Level up: \(award.newLevel)!" : "Nice work!")
-                    .font(.title.bold())
+                    .font(Theme.display(20))
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(award.lines, id: \.self) { line in
                         Label(line, systemImage: "plus.circle.fill").font(.subheadline)
@@ -422,16 +433,16 @@ struct SuccessSheet: View {
                 }
                 HStack(spacing: 18) {
                     if award.total > 0 {
-                        Text("+\(award.total) XP").font(.title2.bold()).foregroundStyle(.indigo)
+                        Text("+\(award.total) XP").font(Theme.display(18)).foregroundStyle(Theme.aqua)
                     }
                     if award.coins > 0 {
                         Label("+\(award.coins)", systemImage: "dollarsign.circle.fill")
-                            .font(.title2.bold()).foregroundStyle(.orange)
+                            .font(Theme.display(18)).foregroundStyle(Theme.tangerine)
                     }
                 }
                 if award.leveledUp {
                     Text("New items may have unlocked for \(store.progress.buddyName) in the Buddy tab!")
-                        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        .font(.footnote).foregroundStyle(Theme.dim).multilineTextAlignment(.center)
                 }
 
                 VStack(spacing: 10) {
@@ -442,9 +453,7 @@ struct SuccessSheet: View {
                             Label("Try the stretch challenge", systemImage: "star.fill")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.bordered)
-                        .tint(.orange)
-                        .controlSize(.large)
+                        .buttonStyle(KeyStyle(tone: .mustard))
                     }
                     if mode != .review, let next = store.lessonAfter(lesson) {
                         Button {
@@ -452,14 +461,15 @@ struct SuccessSheet: View {
                         } label: {
                             Text("Next: \(next.title)").frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
+                        .buttonStyle(KeyStyle(tone: .tangerine))
                     }
-                    Button("Back to lessons") { onAction(.home) }
-                        .padding(.top, 4)
+                    Button { onAction(.home) } label: {
+                        Text("Back to lessons").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(KeyStyle(tone: .casing))
                     Button("Stay here") { onAction(.stay) }
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.dim)
                 }
                 .padding(.top, 8)
             }

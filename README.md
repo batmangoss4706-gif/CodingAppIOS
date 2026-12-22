@@ -43,6 +43,7 @@ CodePath/
   Models/     Course / Lesson / Challenge, Career, UserProgress (+ storage)
   Engine/     PythonEngine (JavaScriptCore bridge), ErrorExplainer
   Store/      AppStore: progress, XP, levels, streaks, mastery
+  Theme/      the retro-futuristic look: colours, keys, screens, panels, meters, stripe track
   Views/      Learn, Lesson, Challenge, Practice/Playground, Progress, Profile, CodeEditor
   Buddy/      AvatarRenderer (Canvas drawing), Shop catalog & coin rules, BuddyView
   Explainer/  storyboard model, playback + narration, character views, Stuck card
@@ -85,3 +86,5 @@ ex("Title", '''code lines''', [
 Characters: `var` (box buddy), `val` (floating value), `lst` (list), `dct` (dict), `fn` (function machine).
 Steps can `add`, update (`up`), `rm`, `focus` characters, print to the console (`out`), highlight a `line`, and set the buddy's `mood` (happy, thinking, surprised, excited).
 `validate_explainers.js` runs each example and fails if the printed output doesn't match the `out` steps.
+
+Michroma (titles) is under the SIL Open Font License (see `MICHROMA-OFL.txt`).

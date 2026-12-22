@@ -6,62 +6,61 @@ struct PracticeView: View {
 
     var body: some View {
         NavigationStack(path: $router.path) {
-            List {
-                Section {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
                     NavigationLink(value: PlaygroundRoute()) {
-                        row("terminal.fill", .indigo, "Playground", "Write and run any Python you like.")
+                        HStack(spacing: 14) {
+                            Image(systemName: "terminal.fill").font(.title2)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Playground").font(Theme.display(16))
+                                Text("Write and run any Python you like.").font(.subheadline)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                        }
                     }
-                }
+                    .buttonStyle(KeyStyle(tone: .tangerine, fill: true, alignment: .leading))
 
-                Section {
+                    heading("Strengthen weak spots", "Redo a challenge from a blank start. Passing a review boosts that skill's mastery.")
                     if store.weakLessons.isEmpty {
-                        Text(store.completedCount == 0
-                             ? "Finish a few lessons and your weaker topics will show up here for review."
-                             : "No weak spots right now. Nice!")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                        empty(store.completedCount == 0
+                              ? "Finish a few lessons and your weaker topics will show up here for review."
+                              : "No weak spots right now. Nice!")
                     } else {
                         ForEach(store.weakLessons.prefix(8)) { lesson in
-                            NavigationLink(value: ChallengeRoute(lessonID: lesson.id, mode: .review)) {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(lesson.title).font(.body.weight(.medium))
-                                        Text(reason(for: lesson)).font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    MasteryRing(value: store.mastery(of: lesson))
-                                }
+                            link(lesson, .review, detail: reason(for: lesson)) {
+                                MasteryRing(value: store.mastery(of: lesson), size: 36)
                             }
                         }
                     }
-                } header: {
-                    Text("Strengthen weak spots")
-                } footer: {
-                    Text("Redo a challenge from a blank start. Passing a review boosts that skill's mastery.")
-                }
 
-                Section("Stretch challenges") {
+                    heading("Stretch challenges", "Harder than the lesson challenge, worth 20 XP or more each.")
                     if store.openStretches.isEmpty {
-                        Text("Harder bonus challenges appear here as you finish lessons that have them.")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                        empty("Harder bonus challenges appear here as you finish lessons that have them.")
                     } else {
                         ForEach(store.openStretches) { lesson in
-                            NavigationLink(value: ChallengeRoute(lessonID: lesson.id, mode: .stretch)) {
-                                row("star.fill", .orange, lesson.title, "+20 XP, harder than the lesson challenge")
+                            link(lesson, .stretch, detail: nil) {
+                                Image(systemName: "star.fill").foregroundStyle(Theme.mustard)
+                            }
+                        }
+                    }
+
+                    heading("Redo any challenge", nil)
+                    if store.completedCount == 0 {
+                        empty("Completed lessons will be listed here.")
+                    } else {
+                        ForEach(store.allLessons.filter { store.isCompleted($0) }) { lesson in
+                            link(lesson, .review, detail: nil) {
+                                Image(systemName: "arrow.counterclockwise").foregroundStyle(Theme.dim)
                             }
                         }
                     }
                 }
-
-                Section("Redo any challenge") {
-                    ForEach(store.allLessons.filter { store.isCompleted($0) }) { lesson in
-                        NavigationLink(value: ChallengeRoute(lessonID: lesson.id, mode: .review)) {
-                            Text(lesson.title)
-                        }
-                    }
-                    if store.completedCount == 0 {
-                        Text("Completed lessons will be listed here.").font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
+                .padding()
+            }
+            .consoleBackground()
+            .onChange(of: store.reselectCount) { _, _ in
+                if store.selectedTab == .practice { router.popToRoot() }
             }
             .navigationTitle("Practice")
             .navigationDestination(for: ChallengeRoute.self) { route in
@@ -96,16 +95,38 @@ struct PracticeView: View {
         return "Worth a refresh"
     }
 
-    private func row(_ icon: String, _ color: Color, _ title: String, _ detail: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .foregroundStyle(color)
-                .frame(width: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body.weight(.medium))
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+    private func heading(_ title: String, _ detail: String?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(Theme.display(15))
+            if let detail { Text(detail).font(.subheadline).foregroundStyle(Theme.dim) }
+        }
+        .padding(.top, 14)
+    }
+
+    private func empty(_ text: String) -> some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundStyle(Theme.dim)
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .crt()
+    }
+
+    private func link<Trailing: View>(_ lesson: Lesson, _ mode: ChallengeMode, detail: String?,
+                                      @ViewBuilder trailing: () -> Trailing) -> some View {
+        NavigationLink(value: ChallengeRoute(lessonID: lesson.id, mode: mode)) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(lesson.title)
+                    if let detail {
+                        Text(detail).font(.caption.weight(.regular)).foregroundStyle(Theme.dim)
+                    }
+                }
+                Spacer()
+                trailing()
             }
         }
+        .buttonStyle(KeyStyle(tone: .casing, fill: true, alignment: .leading))
     }
 }
 
@@ -117,7 +138,7 @@ struct MasteryRing: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(Color(.systemGray5), lineWidth: 4)
+            Circle().stroke(Color(hex: "#16383C"), lineWidth: 4)
             Circle()
                 .trim(from: 0, to: value)
                 .stroke(color, style: StrokeStyle(lineWidth: 4, lineCap: .round))
@@ -129,7 +150,7 @@ struct MasteryRing: View {
     }
 
     private var color: Color {
-        value >= 0.8 ? .green : (value >= 0.5 ? .orange : .red)
+        value >= 0.8 ? Theme.aqua : (value >= 0.5 ? Theme.tangerine : Theme.coral)
     }
 }
 
@@ -145,6 +166,7 @@ struct PlaygroundView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 CodeEditor(text: $code, minHeight: 260)
+                    .crt()
                 if code.usesInput {
                     InputsField(text: $inputs)
                 }
@@ -155,8 +177,7 @@ struct PlaygroundView: View {
                         Label(running ? "Running…" : "Run", systemImage: "play.fill")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
+                    .buttonStyle(KeyStyle(tone: .tangerine))
                     .disabled(running)
                 }
                 if let result {
@@ -166,10 +187,11 @@ struct PlaygroundView: View {
                     }
                 }
                 Text("Available modules include random, math, string, re, time and collections. Programs stop after 5 seconds.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Theme.dim)
             }
             .padding()
         }
+        .consoleBackground()
         .navigationTitle("Playground")
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)

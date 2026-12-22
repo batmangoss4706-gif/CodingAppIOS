@@ -20,7 +20,7 @@ struct MarkdownText: View {
                             .padding(10)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                    .crt()
                 } else {
                     Text(Self.attributed(block.text))
                         .fixedSize(horizontal: false, vertical: true)
@@ -59,30 +59,35 @@ struct MarkdownText: View {
             line.hasPrefix("- ") ? "•  " + String(line.dropFirst(2)) : line
         }.joined(separator: "\n")
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        return (try? AttributedString(markdown: bulleted, options: options)) ?? AttributedString(bulleted)
+        var result = (try? AttributedString(markdown: bulleted, options: options)) ?? AttributedString(bulleted)
+        let codeRanges = result.runs
+            .filter { $0.inlinePresentationIntent?.contains(.code) == true }
+            .map { $0.range }
+        for range in codeRanges { result[range].foregroundColor = Theme.mustard }
+        return result
     }
 }
 
 struct Card<Content: View>: View {
-    var tint: Color = Color(.secondarySystemBackground)
+    var tint: Color?
     @ViewBuilder var content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) { content }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(tint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .panel(tint: tint)
     }
 }
 
 struct Chip: View {
     let text: String
-    var color: Color = .accentColor
+    var color: Color = Theme.mustard
     var body: some View {
         Text(text)
             .font(.caption.weight(.semibold))
             .padding(.horizontal, 8).padding(.vertical, 4)
-            .background(color.opacity(0.15), in: Capsule())
+            .crt(radius: 7)
             .foregroundStyle(color)
     }
 }
@@ -95,16 +100,16 @@ struct ConsoleView: View {
         VStack(alignment: .leading, spacing: 6) {
             Label(title, systemImage: "terminal")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.dim)
             ScrollView(.horizontal, showsIndicators: false) {
                 Text(output.isEmpty ? "(no output)" : output)
                     .font(.system(.footnote, design: .monospaced))
-                    .foregroundStyle(output.isEmpty ? .secondary : .primary)
+                    .foregroundStyle(output.isEmpty ? Theme.dim : Theme.mustard)
                     .textSelection(.enabled)
                     .padding(10)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+            .crt()
         }
     }
 }
@@ -114,14 +119,14 @@ struct FriendlyErrorView: View {
     @State private var showRaw = false
 
     var body: some View {
-        Card(tint: Color.red.opacity(0.1)) {
+        Card(tint: Theme.coral) {
             Label(error.title, systemImage: "exclamationmark.triangle.fill")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.red)
+                .foregroundStyle(Theme.coral)
             Text(MarkdownText.attributed(error.explanation)).font(.subheadline)
             if let tip = error.tip {
                 HStack(alignment: .top, spacing: 6) {
-                    Image(systemName: "lightbulb.fill").foregroundStyle(.yellow)
+                    Image(systemName: "lightbulb.fill").foregroundStyle(Theme.mustard)
                     Text(MarkdownText.attributed(tip)).font(.subheadline)
                 }
             }
@@ -131,7 +136,7 @@ struct FriendlyErrorView: View {
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } label: {
-                Text("Python's exact message").font(.caption).foregroundStyle(.secondary)
+                Text("Python's exact message").font(.caption).foregroundStyle(Theme.dim)
             }
         }
     }
@@ -145,38 +150,20 @@ struct InputsField: View {
         VStack(alignment: .leading, spacing: 4) {
             Label("Input (one line per input() call)", systemImage: "keyboard")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.dim)
             TextField("Type what the user would enter", text: $text, axis: .vertical)
                 .font(.system(.body, design: .monospaced))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .lineLimit(1...5)
                 .padding(10)
-                .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                .crt()
         }
     }
 
     static func lines(_ text: String) -> [String] {
         if text.isEmpty { return [] }
         return text.components(separatedBy: "\n")
-    }
-}
-
-struct ProgressBar: View {
-    let value: Double
-    var color: Color = .accentColor
-    var height: CGFloat = 8
-
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color(.systemGray5))
-                Capsule().fill(color)
-                    .frame(width: max(height, geo.size.width * min(1, max(0, value))))
-                    .opacity(value <= 0 ? 0 : 1)
-            }
-        }
-        .frame(height: height)
     }
 }
 

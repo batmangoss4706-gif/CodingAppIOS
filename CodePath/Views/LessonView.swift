@@ -10,13 +10,13 @@ struct LessonView: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 8) {
                     if let unit = store.unit(for: lesson) {
-                        Text(unit.title.uppercased())
-                            .font(.caption.weight(.bold)).foregroundStyle(.indigo)
+                        Text(unit.title)
+                            .font(.subheadline.weight(.bold)).foregroundStyle(Theme.aqua)
                     }
-                    Text(lesson.title).font(.largeTitle.bold())
-                    Text(lesson.summary).foregroundStyle(.secondary)
+                    Text(lesson.title).font(Theme.display(23))
+                    Text(lesson.summary).foregroundStyle(Theme.dim)
                     HStack {
-                        Chip(text: "\(lesson.minutes) min", color: .secondary)
+                        Chip(text: "\(lesson.minutes) min", color: Theme.dim)
                         ForEach(lesson.skills, id: \.self) { Chip(text: $0) }
                     }
                 }
@@ -35,13 +35,10 @@ struct LessonView: View {
                             Image(systemName: rec.completed ? "checkmark.seal.fill" : "puzzlepiece.fill")
                             Text(rec.completed ? "Redo the challenge" : "Start the challenge")
                             Spacer()
-                            Text("\(lesson.xp) XP").font(.subheadline).opacity(0.8)
+                            Text("\(lesson.xp) XP").font(.subheadline)
                         }
-                        .font(.headline)
-                        .padding()
-                        .foregroundStyle(.white)
-                        .background(Color.indigo, in: RoundedRectangle(cornerRadius: 14))
                     }
+                    .buttonStyle(KeyStyle(tone: .tangerine, fill: true))
                     if lesson.stretch != nil {
                         if rec.completed {
                             NavigationLink(value: ChallengeRoute(lessonID: lesson.id, mode: .stretch)) {
@@ -49,22 +46,20 @@ struct LessonView: View {
                                     Image(systemName: rec.stretchCompleted ? "star.fill" : "star")
                                     Text(rec.stretchCompleted ? "Stretch challenge done" : "Try the stretch challenge")
                                     Spacer()
-                                    Text("+20 XP").font(.subheadline).opacity(0.8)
+                                    Text("+20 XP").font(.subheadline)
                                 }
-                                .font(.headline)
-                                .padding()
-                                .foregroundStyle(.orange)
-                                .background(Color.orange.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
                             }
+                            .buttonStyle(KeyStyle(tone: .mustard, fill: true))
                         } else {
                             Label("Finish the challenge to unlock a harder stretch challenge.", systemImage: "lock")
-                                .font(.footnote).foregroundStyle(.secondary)
+                                .font(.footnote).foregroundStyle(Theme.dim)
                         }
                     }
                 }
             }
             .padding()
         }
+        .consoleBackground()
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -96,30 +91,28 @@ struct CodeExampleView: View {
         VStack(alignment: .leading, spacing: 8) {
             CodeBlock(code: code)
             if let caption {
-                Text(caption).font(.caption).foregroundStyle(.secondary)
+                Text(caption).font(.caption).foregroundStyle(Theme.dim)
             }
             if code.usesInput {
                 InputsField(text: $inputs)
             }
-            HStack {
+            HStack(spacing: 12) {
                 Button {
                     Task { await run() }
                 } label: {
                     Label(running ? "Running…" : "Run", systemImage: "play.fill")
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(KeyStyle())
                 .disabled(running)
-
-                Spacer()
 
                 Button {
                     store.progress.playgroundCode = code
                     store.pendingPlayground = true
                     store.selectedTab = .practice
                 } label: {
-                    Label("Edit in Playground", systemImage: "square.and.pencil")
+                    Text("Edit in Playground")
                 }
-                .font(.subheadline)
+                .buttonStyle(KeyStyle(tone: .casing, fill: true))
             }
             if let result {
                 ConsoleView(output: result.output)
@@ -144,9 +137,9 @@ struct QuizView: View {
     @State private var picked: Int?
 
     var body: some View {
-        Card(tint: Color.indigo.opacity(0.08)) {
+        Card {
             Label("Quick check", systemImage: "questionmark.circle.fill")
-                .font(.caption.weight(.bold)).foregroundStyle(.indigo)
+                .font(.caption.weight(.bold)).foregroundStyle(Theme.aqua)
             Text(section.question ?? "")
                 .font(.system(.body, design: (section.question ?? "").contains("\n") ? .monospaced : .default))
                 .fixedSize(horizontal: false, vertical: true)
@@ -156,35 +149,30 @@ struct QuizView: View {
                 } label: {
                     HStack {
                         Text(option)
-                            .font(.system(.body, design: .monospaced))
-                            .multilineTextAlignment(.leading)
+                            .font(.system(.body, design: .monospaced, weight: .semibold))
                         Spacer()
                         if let picked, picked == i || i == section.answer {
-                            Image(systemName: i == section.answer ? "checkmark.circle.fill" : "xmark.circle.fill")
-                                .foregroundStyle(i == section.answer ? .green : .red)
+                            Image(systemName: i == section.answer ? "checkmark" : "xmark")
                         }
                     }
-                    .padding(12)
-                    .background(background(for: i), in: RoundedRectangle(cornerRadius: 10))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KeyStyle(tone: tone(for: i), fill: true, alignment: .leading))
             }
             if let picked {
                 Text(picked == section.answer ? "Correct!" : "Not quite.")
                     .font(.headline)
-                    .foregroundStyle(picked == section.answer ? .green : .orange)
+                    .foregroundStyle(picked == section.answer ? Theme.aqua : Theme.tangerine)
                 Text(section.explanation ?? "").font(.subheadline)
                 Button("Try again") { withAnimation { self.picked = nil } }
-                    .font(.subheadline)
+                    .buttonStyle(KeyStyle(tone: .casing, compact: true))
             }
         }
     }
 
-    private func background(for i: Int) -> Color {
-        guard let picked else { return Color(.secondarySystemBackground) }
-        if i == section.answer { return Color.green.opacity(0.15) }
-        if i == picked { return Color.red.opacity(0.15) }
-        return Color(.secondarySystemBackground)
+    private func tone(for i: Int) -> KeyTone {
+        guard let picked else { return .bone }
+        if i == section.answer { return .aqua }
+        return i == picked ? .coral : .casing
     }
 }
 
@@ -194,10 +182,10 @@ struct CareerCard: View {
     @State private var showOthers = false
 
     var body: some View {
-        Card(tint: Color.teal.opacity(0.12)) {
+        Card(tint: Theme.aqua) {
             Label("How this applies to \(store.careerDisplayName)", systemImage: store.career.icon)
                 .font(.subheadline.weight(.bold))
-                .foregroundStyle(.teal)
+                .foregroundStyle(Theme.aqua)
             Text(store.careerText(for: lesson))
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
@@ -213,7 +201,7 @@ struct CareerCard: View {
                 }
                 .padding(.top, 6)
             } label: {
-                Text("Other career paths").font(.caption).foregroundStyle(.secondary)
+                Text("Other career paths").font(.caption).foregroundStyle(Theme.dim)
             }
         }
     }

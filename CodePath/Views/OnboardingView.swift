@@ -30,21 +30,28 @@ struct OnboardingView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(KeyStyle(tone: .tangerine))
             .padding()
         }
+        .consoleBackground()
     }
 
     private var welcome: some View {
         VStack(spacing: 18) {
             Spacer()
-            Image(systemName: "chevron.left.forwardslash.chevron.right")
-                .font(.system(size: 64, weight: .bold))
-                .foregroundStyle(.indigo)
-            Text("CodePath").font(.largeTitle.bold())
+            ZStack(alignment: .bottom) {
+                StripeSunrise()
+                StaticAvatarView(config: store.progress.avatar, showBackground: false)
+                    .frame(width: 130, height: 130)
+            }
+            .frame(height: 190)
+            .padding(10)
+            .crt(radius: 20)
+            .padding(.horizontal, 24)
+            Text("CodePath").font(Theme.display(30))
             Text("Learn to code from zero, one small win at a time. Every lesson shows how it connects to the career you want.")
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.dim)
                 .padding(.horizontal, 32)
             Text("First course: Python")
                 .font(.subheadline.weight(.semibold))
@@ -55,34 +62,30 @@ struct OnboardingView: View {
     private var careerPicker: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Where are you headed?").font(.title.bold())
+                Text("Where are you headed?").font(Theme.display(20))
                 Text("Lessons will explain how each skill is used in this field. You can change it any time.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.dim)
                 ForEach(Career.all) { career in
                     Button {
                         careerID = career.id
                     } label: {
                         HStack(spacing: 14) {
-                            Image(systemName: career.icon)
-                                .font(.title2)
-                                .frame(width: 36)
-                                .foregroundStyle(.indigo)
+                            Image(systemName: career.icon).font(.title2).frame(width: 36)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(career.name).font(.headline)
-                                Text(career.blurb).font(.subheadline).foregroundStyle(.secondary)
+                                Text(career.blurb).font(.subheadline.weight(.regular))
                             }
                             Spacer()
-                            Image(systemName: careerID == career.id ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(careerID == career.id ? Color.indigo : Color.secondary)
+                            if careerID == career.id { Image(systemName: "checkmark") }
                         }
-                        .padding(14)
-                        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KeyStyle(tone: careerID == career.id ? .mustard : .casing, fill: true, alignment: .leading))
+                    .accessibilityAddTraits(careerID == career.id ? .isSelected : [])
                 }
                 if careerID == "general" {
                     TextField("What field? (e.g. game design, biology)", text: $customCareer)
-                        .textFieldStyle(.roundedBorder)
+                        .padding(12)
+                        .crt()
                 }
             }
             .padding()
@@ -93,7 +96,7 @@ struct OnboardingView: View {
     private var howItWorks: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("How it works").font(.title.bold())
+                Text("How it works").font(Theme.display(20))
                 feature("book.fill", "Short lessons", "Read a little, run real Python right on your phone, and answer a quick check.")
                 feature("puzzlepiece.fill", "Figure it out", "Each lesson ends with a challenge. Hints unlock one at a time, so you get a nudge without the answer.")
                 feature("exclamationmark.bubble.fill", "Errors explained", "When code breaks, you get a plain-English explanation and a tip.")
@@ -109,11 +112,11 @@ struct OnboardingView: View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: icon)
                 .font(.title2)
-                .foregroundStyle(.indigo)
+                .foregroundStyle(Theme.aqua)
                 .frame(width: 36)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline)
-                Text(detail).foregroundStyle(.secondary)
+                Text(detail).foregroundStyle(Theme.dim)
             }
         }
     }

@@ -22,8 +22,9 @@ struct CodeEditor: UIViewRepresentable {
         tv.smartDashesType = .no
         tv.smartInsertDeleteType = .no
         tv.keyboardType = .asciiCapable
-        tv.backgroundColor = UIColor.secondarySystemBackground
-        tv.layer.cornerRadius = 12
+        tv.backgroundColor = .clear
+        tv.tintColor = UIColor(Theme.mustard)
+        tv.keyboardAppearance = .dark
         tv.textContainerInset = UIEdgeInsets(top: 12, left: 8, bottom: 12, right: 8)
         tv.isScrollEnabled = false
         tv.isEditable = isEditable
@@ -100,6 +101,7 @@ struct CodeEditor: UIViewRepresentable {
             }
             let done = UIButton(type: .system)
             done.setTitle("Done", for: .normal)
+            done.setTitleColor(UIColor(Theme.mustard), for: .normal)
             done.titleLabel?.font = .boldSystemFont(ofSize: 16)
             done.contentEdgeInsets = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
             done.addTarget(self, action: #selector(doneTapped), for: .touchUpInside)
@@ -129,9 +131,13 @@ struct CodeEditor: UIViewRepresentable {
             let b = UIButton(type: .system)
             b.setTitle(title, for: .normal)
             b.titleLabel?.font = UIFont.monospacedSystemFont(ofSize: 18, weight: .medium)
-            b.setTitleColor(.label, for: .normal)
-            b.backgroundColor = .tertiarySystemBackground
+            b.setTitleColor(UIColor(Theme.ink), for: .normal)
+            b.backgroundColor = UIColor(Theme.bone)
             b.layer.cornerRadius = 6
+            b.layer.shadowColor = UIColor(KeyTone.bone.side).cgColor
+            b.layer.shadowOffset = CGSize(width: 0, height: 3)
+            b.layer.shadowRadius = 0
+            b.layer.shadowOpacity = 1
             b.tag = tag
             b.widthAnchor.constraint(greaterThanOrEqualToConstant: 34).isActive = true
             b.addTarget(self, action: #selector(keyTapped(_:)), for: .touchUpInside)
@@ -151,6 +157,8 @@ struct CodeEditor: UIViewRepresentable {
 
         // MARK: Syntax highlighting
 
+        private static let plain = UIColor(Theme.mint)
+
         private static let keywordRegex = try! NSRegularExpression(
             pattern: #"\b(def|return|if|elif|else|for|while|in|not|and|or|import|from|as|class|try|except|finally|break|continue|pass|True|False|None|lambda|with|is|global|raise|assert)\b"#)
         private static let builtinRegex = try! NSRegularExpression(
@@ -168,13 +176,13 @@ struct CodeEditor: UIViewRepresentable {
             let selected = tv.selectedRange
 
             storage.beginEditing()
-            storage.setAttributes([.font: font, .foregroundColor: UIColor.label], range: full)
+            storage.setAttributes([.font: font, .foregroundColor: Self.plain], range: full)
             let rules: [(NSRegularExpression, UIColor)] = [
-                (Self.numberRegex, .systemOrange),
-                (Self.builtinRegex, .systemTeal),
-                (Self.keywordRegex, .systemPink),
-                (Self.stringRegex, .systemGreen),
-                (Self.commentRegex, .secondaryLabel)
+                (Self.numberRegex, UIColor(Theme.tangerine)),
+                (Self.builtinRegex, UIColor(Color(hex: "#6FD9E6"))),
+                (Self.keywordRegex, UIColor(Color(hex: "#FF8A80"))),
+                (Self.stringRegex, UIColor(Color(hex: "#FFD27A"))),
+                (Self.commentRegex, UIColor(Color(hex: "#86AEA9")))
             ]
             for (regex, color) in rules {
                 regex.enumerateMatches(in: text, range: full) { match, _, _ in
@@ -184,7 +192,7 @@ struct CodeEditor: UIViewRepresentable {
             storage.endEditing()
 
             tv.selectedRange = selected
-            tv.typingAttributes = [.font: font, .foregroundColor: UIColor.label]
+            tv.typingAttributes = [.font: font, .foregroundColor: Self.plain]
         }
     }
 }
@@ -194,5 +202,6 @@ struct CodeBlock: View {
     let code: String
     var body: some View {
         CodeEditor(text: .constant(code), minHeight: 40, isEditable: false, fontSize: 14)
+            .crt()
     }
 }

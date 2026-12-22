@@ -140,7 +140,7 @@ struct ActorView: View {
             }
             .padding(10)
             .frame(minWidth: 92)
-            .background(tint.gradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .plastic(tint, radius: 18)
             nameTag(actor.label)
         }
     }
@@ -153,9 +153,9 @@ struct ActorView: View {
                 plate(actor.value)
             }
             .padding(.horizontal, 10).padding(.vertical, 8)
-            .background(tint.gradient, in: Capsule())
+            .plastic(tint, radius: 24)
             if !actor.label.isEmpty {
-                Text(actor.label).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                Text(actor.label).font(.caption2.weight(.semibold)).foregroundStyle(Theme.dim)
             }
         }
     }
@@ -188,7 +188,7 @@ struct ActorView: View {
             }
         }
         .padding(10)
-        .background(tint.gradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .plastic(tint, radius: 16)
     }
 
     // A dictionary: key cards pointing at value cards.
@@ -219,7 +219,7 @@ struct ActorView: View {
             }
         }
         .padding(10)
-        .background(tint.gradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .plastic(tint, radius: 16)
     }
 
     // A function: a little machine that takes things in and hands things back.
@@ -270,7 +270,9 @@ struct ExplainerPlayerView: View {
             narrator(state)
             controls
         }
-        .background(Color(.systemGroupedBackground))
+        .consoleBackground()
+        .preferredColorScheme(.dark)
+        .foregroundStyle(Theme.text)
         .onAppear {
             model.start()
             store.markExplainerWatched(lesson.id)
@@ -281,7 +283,7 @@ struct ExplainerPlayerView: View {
     private var header: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Explainer").font(.caption.weight(.bold)).foregroundStyle(.indigo)
+                Text("Explainer").font(.caption.weight(.bold)).foregroundStyle(Theme.aqua)
                 Text(model.explainer.title).font(.headline)
             }
             Spacer()
@@ -295,7 +297,7 @@ struct ExplainerPlayerView: View {
             Button {
                 dismiss()
             } label: {
-                Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary)
+                Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(Theme.dim)
             }
             .padding(.leading, 8)
         }
@@ -308,11 +310,11 @@ struct ExplainerPlayerView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "arrowtriangle.right.fill")
                         .font(.system(size: 9))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Theme.tangerine)
                         .opacity(state.line == i ? 1 : 0)
                     Text("\(i + 1)")
                         .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.dim)
                         .frame(width: 16, alignment: .trailing)
                     Text(line.isEmpty ? " " : line)
                         .font(.system(size: 13, design: .monospaced))
@@ -322,11 +324,11 @@ struct ExplainerPlayerView: View {
                 }
                 .padding(.vertical, 3)
                 .padding(.horizontal, 6)
-                .background(state.line == i ? Color.yellow.opacity(0.28) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+                .background(state.line == i ? Theme.mustard.opacity(0.28) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
             }
         }
         .padding(8)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+        .crt()
         .animation(.easeInOut(duration: 0.25), value: state.line)
     }
 
@@ -341,14 +343,11 @@ struct ExplainerPlayerView: View {
         .frame(maxWidth: .infinity, minHeight: 170)
         .padding(.vertical, 18)
         .padding(.horizontal, 8)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(LinearGradient(colors: [Color.indigo.opacity(0.08), Color.teal.opacity(0.08)], startPoint: .top, endPoint: .bottom))
-        )
+        .crt(radius: 18)
         .overlay(alignment: .topLeading) {
             Text("Inside the computer's memory")
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.dim)
                 .padding(8)
         }
     }
@@ -362,7 +361,7 @@ struct ExplainerPlayerView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+                .panel()
                 .id(model.index)
                 .transition(.opacity)
         }
@@ -376,7 +375,7 @@ struct ExplainerPlayerView: View {
             HStack(spacing: 4) {
                 ForEach(0..<model.stepCount, id: \.self) { i in
                     Capsule()
-                        .fill(i <= model.index ? Color.indigo : Color(.systemGray4))
+                        .fill(i <= model.index ? Theme.aqua : Color(hex: "#16383C"))
                         .frame(height: 5)
                         .onTapGesture { model.go(to: i, speak: true) }
                 }
@@ -396,7 +395,7 @@ struct ExplainerPlayerView: View {
             .font(.title3)
         }
         .padding()
-        .background(.bar)
+        .background(Color(hex: "#0E2A32").ignoresSafeArea(edges: .bottom))
     }
 }
 
@@ -418,23 +417,21 @@ struct StuckCard: View {
                             .frame(width: 48, height: 48)
                         Image(systemName: "play.circle.fill")
                             .font(.title3)
-                            .foregroundStyle(.white, Color.indigo)
+                            .foregroundStyle(Theme.ink, Theme.mustard)
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(emphasized ? "Stuck? Watch a quick video" : "Watch the explainer video")
                             .font(.subheadline.weight(.bold))
                         Text("\(store.progress.buddyName) acts out \(explainer.title.lowercased()) step by step.")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.dim)
                             .multilineTextAlignment(.leading)
                     }
                     Spacer()
-                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(Theme.dim)
                 }
                 .padding(12)
-                .background(emphasized ? Color.indigo.opacity(0.14) : Color(.secondarySystemBackground),
-                            in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(emphasized ? Color.indigo.opacity(0.5) : Color.clear, lineWidth: 1.5))
+                .panel(tint: emphasized ? Theme.mustard : nil)
             }
             .buttonStyle(.plain)
             .fullScreenCover(isPresented: $showing) {

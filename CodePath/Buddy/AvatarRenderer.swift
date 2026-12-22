@@ -197,7 +197,7 @@ enum AvatarRenderer {
                     i += 1
                 }
             default:
-                bg.rrect(0, 0, 100, 100, 22, Color(hex: "#F1EEFF"))
+                bg.rrect(0, 0, 100, 100, 22, Color(hex: "#EFE3CB"))
             }
         }
 

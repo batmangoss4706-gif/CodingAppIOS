@@ -24,6 +24,7 @@ struct BuddyView: View {
                 }
                 .padding()
             }
+            .consoleBackground()
             .navigationTitle("Buddy")
             .confirmationDialog(pendingBuy.map { "Buy \($0.name) for \($0.price) coins?" } ?? "",
                                 isPresented: Binding(get: { pendingBuy != nil }, set: { if !$0 { pendingBuy = nil } }),
@@ -44,22 +45,24 @@ struct BuddyView: View {
         VStack(spacing: 10) {
             AvatarView(config: store.progress.avatar, mood: cheer ? .excited : .happy, bounce: cheer)
                 .frame(width: 200, height: 200)
+                .padding(10)
+                .crt(radius: 28)
                 .onTapGesture {
                     cheer = true
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { cheer = false }
                 }
             TextField("Buddy name", text: $store.progress.buddyName)
-                .font(.title2.bold())
+                .font(Theme.display(18))
                 .multilineTextAlignment(.center)
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
             HStack(spacing: 16) {
                 Label("\(store.progress.coins)", systemImage: "dollarsign.circle.fill")
                     .font(.headline)
-                    .foregroundStyle(.yellow)
-                Label("Level \(store.level.index + 1) · \(store.level.name)", systemImage: "star.fill")
+                    .foregroundStyle(Theme.mustard)
+                Label("Level \(store.level.index + 1), \(store.level.name)", systemImage: "star.fill")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.dim)
             }
         }
     }
@@ -72,12 +75,8 @@ struct BuddyView: View {
                         withAnimation { slot = s }
                     } label: {
                         Label(s.title, systemImage: s.icon)
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 12).padding(.vertical, 8)
-                            .background(slot == s ? Color.indigo : Color(.secondarySystemBackground), in: Capsule())
-                            .foregroundStyle(slot == s ? Color.white : Color.primary)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KeyStyle(tone: slot == s ? .mustard : .casing, compact: true))
                 }
             }
         }
@@ -108,21 +107,21 @@ struct BuddyView: View {
                 Text(item.name).font(.caption.weight(.semibold)).lineLimit(1)
                 Group {
                     if equipped {
-                        Text("Wearing").foregroundStyle(.green)
+                        Text("Wearing").foregroundStyle(Theme.aqua)
                     } else if owned {
-                        Text("Owned").foregroundStyle(.secondary)
+                        Text("Owned").foregroundStyle(Theme.dim)
                     } else if locked {
-                        Text("Level \(item.minLevel + 1)").foregroundStyle(.secondary)
+                        Text("Level \(item.minLevel + 1)").foregroundStyle(Theme.dim)
                     } else {
-                        Label("\(item.price)", systemImage: "dollarsign.circle.fill").foregroundStyle(.orange)
+                        Label("\(item.price)", systemImage: "dollarsign.circle.fill").foregroundStyle(Theme.tangerine)
                     }
                 }
                 .font(.caption2.weight(.bold))
             }
             .padding(8)
             .frame(maxWidth: .infinity)
-            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(equipped ? Color.indigo : Color.clear, lineWidth: 2))
+            .panel()
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(equipped ? Theme.mustard : Color.clear, lineWidth: 2.5).padding(.bottom, 5))
         }
         .buttonStyle(.plain)
     }
@@ -130,12 +129,12 @@ struct BuddyView: View {
     private var earnInfo: some View {
         Card {
             Label("How to earn coins", systemImage: "dollarsign.circle.fill")
-                .font(.subheadline.weight(.bold)).foregroundStyle(.orange)
+                .font(.subheadline.weight(.bold)).foregroundStyle(Theme.tangerine)
             Text("Level up: \(Coins.levelReward(1)) coins for Level 2, then 20 more for each level after that.")
             Text("Finish a lesson challenge: \(Coins.lessonReward) coins")
             Text("Beat a stretch challenge: \(Coins.stretchReward) coins")
             Text("Pass a review: \(Coins.reviewReward) coins")
-            Text("Some items also need a certain level to unlock.").foregroundStyle(.secondary)
+            Text("Some items also need a certain level to unlock.").foregroundStyle(Theme.dim)
         }
         .font(.subheadline)
     }
