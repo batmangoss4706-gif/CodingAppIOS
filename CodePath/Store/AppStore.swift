@@ -288,6 +288,7 @@ final class AppStore: ObservableObject {
                     }
                 }
                 coins += Coins.lessonReward
+                lines.append("Lesson reward: +\(Coins.lessonReward) coins")
                 update(lesson.id) { rec in
                     rec.completed = true
                     rec.completedAt = Date()
@@ -311,6 +312,7 @@ final class AppStore: ObservableObject {
                     }
                 }
                 coins += Coins.stretchReward
+                lines.append("Stretch reward: +\(Coins.stretchReward) coins")
                 update(lesson.id) { rec in
                     rec.stretchCompleted = true
                     rec.xpEarned += total
@@ -319,8 +321,11 @@ final class AppStore: ObservableObject {
         case .review:
             let first = !r.reviewPassed
             total = first ? 10 : 0
-            if first { coins += Coins.reviewReward }
             lines.append(first ? "Review passed, skill strengthened: +10 XP" : "Review passed. Staying sharp!")
+            if first {
+                coins += Coins.reviewReward
+                lines.append("Review reward: +\(Coins.reviewReward) coins")
+            }
             update(lesson.id) { rec in
                 rec.reviewPassed = true
                 rec.reviewCount += 1

@@ -57,10 +57,10 @@ struct BuddyView: View {
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
             HStack(spacing: 16) {
-                Label("\(store.progress.coins)", systemImage: "dollarsign.circle.fill")
+                Text("\(store.progress.coins) coins")
                     .font(.headline)
                     .foregroundStyle(Theme.mustard)
-                Label("Level \(store.level.index + 1), \(store.level.name)", systemImage: "star.fill")
+                Text("Level \(store.level.index + 1), \(store.level.name)")
                     .font(.subheadline)
                     .foregroundStyle(Theme.dim)
             }

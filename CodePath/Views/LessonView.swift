@@ -138,8 +138,7 @@ struct QuizView: View {
 
     var body: some View {
         Card {
-            Label("Quick check", systemImage: "questionmark.circle.fill")
-                .font(.caption.weight(.bold)).foregroundStyle(Theme.aqua)
+            Text("Quick check").font(Theme.display(12, relativeTo: .caption)).foregroundStyle(Theme.mustard)
             Text(section.question ?? "")
                 .font(.system(.body, design: (section.question ?? "").contains("\n") ? .monospaced : .default))
                 .fixedSize(horizontal: false, vertical: true)

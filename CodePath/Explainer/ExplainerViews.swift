@@ -127,7 +127,7 @@ struct ActorView: View {
         Text(text)
             .font(.system(size: 13, weight: .semibold, design: .monospaced))
             .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(Color(.systemBackground).opacity(0.9), in: Capsule())
+            .background(Theme.screen, in: Capsule())
             .overlay(Capsule().stroke(tint.opacity(0.6), lineWidth: 1.5))
     }
 
@@ -236,11 +236,8 @@ struct ActorView: View {
         }
         .padding(10)
         .frame(minWidth: 110)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(tint.gradient)
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.5), style: StrokeStyle(lineWidth: 2, dash: [5, 4])).padding(3))
-        )
+        .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color.white.opacity(0.5), style: StrokeStyle(lineWidth: 2, dash: [5, 4])).padding(4))
+        .plastic(tint, radius: 14)
     }
 }
 
@@ -297,8 +294,9 @@ struct ExplainerPlayerView: View {
             Button {
                 dismiss()
             } label: {
-                Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(Theme.dim)
+                Image(systemName: "xmark").font(.title3.weight(.bold)).foregroundStyle(Theme.dim)
             }
+            .accessibilityLabel("Close")
             .padding(.leading, 8)
         }
         .padding()
@@ -333,23 +331,23 @@ struct ExplainerPlayerView: View {
     }
 
     private func stage(_ state: StageState) -> some View {
-        FlowLayout(spacing: 14) {
-            ForEach(state.actors) { actor in
-                ActorView(actor: actor)
-                    .transition(.asymmetric(insertion: .scale(scale: 0.2).combined(with: .opacity),
-                                            removal: .scale(scale: 0.2).combined(with: .opacity)))
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 170)
-        .padding(.vertical, 18)
-        .padding(.horizontal, 8)
-        .crt(radius: 18)
-        .overlay(alignment: .topLeading) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Inside the computer's memory")
-                .font(.caption2.weight(.semibold))
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(Theme.dim)
-                .padding(8)
+            FlowLayout(spacing: 14) {
+                ForEach(state.actors) { actor in
+                    ActorView(actor: actor)
+                        .transition(.asymmetric(insertion: .scale(scale: 0.2).combined(with: .opacity),
+                                                removal: .scale(scale: 0.2).combined(with: .opacity)))
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 170)
         }
+        .padding(.top, 10)
+        .padding(.bottom, 18)
+        .padding(.horizontal, 10)
+        .crt(radius: 18)
     }
 
     private func narrator(_ state: StageState) -> some View {
@@ -380,15 +378,21 @@ struct ExplainerPlayerView: View {
                         .onTapGesture { model.go(to: i, speak: true) }
                 }
             }
-            HStack(spacing: 34) {
+            HStack(spacing: 28) {
                 Button { model.restart() } label: { Image(systemName: "arrow.counterclockwise") }
+                    .accessibilityLabel("Start over")
                 Button { model.previous() } label: { Image(systemName: "backward.fill") }
+                    .accessibilityLabel("Previous step")
                     .disabled(model.index == 0)
                 Button { model.togglePlay() } label: {
-                    Image(systemName: model.playing ? "pause.circle.fill" : (model.finished ? "arrow.clockwise.circle.fill" : "play.circle.fill"))
-                        .font(.system(size: 46))
+                    Image(systemName: model.playing ? "pause.fill" : (model.finished ? "arrow.clockwise" : "play.fill"))
+                        .font(.system(size: 24, weight: .black))
+                        .frame(width: 34, height: 28)
                 }
+                .buttonStyle(KeyStyle(tone: .mustard))
+                .accessibilityLabel(model.playing ? "Pause" : "Play")
                 Button { model.next() } label: { Image(systemName: "forward.fill") }
+                    .accessibilityLabel("Next step")
                     .disabled(model.index >= model.stepCount - 1)
                 Button { dismiss() } label: { Text("Done").font(.subheadline.bold()) }
             }
